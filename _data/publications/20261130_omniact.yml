@@ -1,0 +1,34 @@
+title: 'OmniAct: One Policy, One Million Embodiments'
+date: 2026-11-30
+selected: false
+authors:
+  - name: Xiang Fan
+    marks: '*'
+  - name: Yuheng Wang
+    marks: '*'
+  - name: Jiayuan Yan
+  - name: Bohan Fang
+  - name: Wisdom Oluchi Ikezogwo
+  - name: Ainaz Eftekhar
+  - name: Max Argus
+  - name: Zhongzheng Ren
+  - name: Jiafei Duan
+    highlight: true
+  - name: Ranjay Krishna
+media:
+  type: video
+  src: /images/publications/20261130_omniact.mp4
+  alt: OmniAct teaser video
+  playback_rate: 1
+venue:
+  - text: 'arXiv 2026'
+links:
+  - label: Paper
+    kind: paper
+    url: 'https://arxiv.org/abs/2611.33158'
+  - label: Code
+    kind: code
+    url: 'https://github.com/worldio/omniact'
+  - label: Project
+    kind: website
+    url: 'https://omniact.github.io/'
