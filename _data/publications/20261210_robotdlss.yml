@@ -1,0 +1,33 @@
+title: 'RobotDLSS: Sim-to-Real Rendering from Reference Images'
+date: 2026-12-10
+selected: false
+authors:
+  - name: Xinyu Zhang
+  - name: Tobias Jülg
+  - name: Naman Shah
+  - name: Max Argus
+  - name: Jason Lee
+  - name: Winson Han
+  - name: Sumeet Batra
+  - name: Rohun Tripathi
+  - name: Jiafei Duan
+    highlight: true
+  - name: Dieter Fox
+media:
+  type: video
+  src: 'https://allenai.github.io/RobotDLSS/media/hero_reel.mp4'
+  alt: RobotDLSS simulator input and rendered output comparison
+  fit: contain
+  playback_rate: 1
+venue:
+  - text: 'arXiv 2026'
+links:
+  - label: Paper
+    kind: paper
+    url: 'https://arxiv.org/abs/2612.14021'
+  - label: Code
+    kind: code
+    url: 'https://github.com/allenai/RobotDLSS'
+  - label: Project
+    kind: website
+    url: 'https://allenai.github.io/RobotDLSS/'
