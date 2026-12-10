@@ -15,8 +15,8 @@ authors:
   - name: Dieter Fox
 media:
   type: video
-  src: 'https://allenai.github.io/RobotDLSS/media/hero_reel.mp4'
-  alt: RobotDLSS simulator input and rendered output comparison
+  src: /images/publications/20261210_robotdlss.mp4
+  alt: RobotDLSS teaser video
   fit: contain
   playback_rate: 1
 venue:
