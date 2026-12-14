@@ -22,6 +22,7 @@ Previously, I obtained my B.Eng. in Electrical and Electronic Engineering with *
 
 ## 🔥 News {#news}
 <ul class="home-news__list" id="news-list" data-collapsible-list data-initial-limit="5" data-expand-label="Expand news" data-collapse-label="Collapse news">
+  <li><strong>[2026/12]</strong> Awarded a grant from the <a href="https://eaic.sg/">Embodied AI Centre, Singapore</a> for "Sovereign Robotics Foundation Models for Singapore" (S$6.8M).</li>
   <li><strong>[2026/11]</strong> Introducing <a href="https://omniact.github.io/">OmniAct: One Policy, One Million Embodiments</a>. [<a href="https://arxiv.org/abs/2611.33158">Paper</a>] [<a href="{{ '/images/publications/20261130_omniact.mp4' | relative_url }}">Video</a>]</li>
   <li><strong>[2026/11]</strong> I now hold a joint appointment as a <strong>Research Scientist</strong> at <strong>NVIDIA Research</strong>, in the <strong>Agentic Robot Intelligence Laboratory (ARIEL), Singapore</strong>.</li>
   <li><strong>[2026/11]</strong> I now hold a joint appointment as a <strong>Principal Investigator (PI)</strong> at the <strong>Embodied AI Centre Singapore (EAIC)</strong>.</li>
