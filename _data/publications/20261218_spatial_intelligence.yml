@@ -1,0 +1,60 @@
+title: 'Spatial Intelligence: Foundations, Architectures, Methodologies, Applications and Challenges'
+date: 2026-12-18
+selected: false
+authors:
+  - name: Shengqiong Wu
+  - name: Yu Zhao
+  - name: Tianjie Ju
+  - name: Jundong Xu
+  - name: Bobo Li
+  - name: Jingkang Yang
+  - name: Shulin Tian
+  - name: Daoan Zhang
+  - name: Yanguang Zhao
+  - name: Xuan Ju
+  - name: Haoyu Zhao
+  - name: Yuchen Zhou
+  - name: Xiangtai Li
+  - name: Zhedong Zheng
+  - name: Joy Hsu
+  - name: Xin Kong
+  - name: Ruining Li
+  - name: Cheng Zhang
+  - name: Chengzu Li
+  - name: Jiafei Duan
+    highlight: true
+  - name: Yu Bryan Zhou
+  - name: Kenneth Li
+  - name: Chuanxia Zheng
+  - name: Lei Cui
+  - name: Furu Wei
+  - name: Elisa Ricci
+  - name: Nanyun Peng
+  - name: Paul Pu Liang
+  - name: Ziwei Liu
+  - name: Heng Ji
+  - name: Steven K. Feiner
+  - name: Kai-Wei Chang
+  - name: Jianfei Cai
+  - name: Jiebo Luo
+  - name: Yong Jae Lee
+  - name: Nicu Sebe
+  - name: Andrew J. Davison
+  - name: Ming-Hsuan Yang
+  - name: Hao Fei
+media:
+  type: image
+  src: /images/publications/20261218_spatial_intelligence.webp
+  alt: 'Applications of spatial intelligence in robotics, virtual reality, autonomous driving, and mapping'
+venue:
+  - text: 'arXiv 2026'
+links:
+  - label: Paper
+    kind: paper
+    url: 'https://arxiv.org/abs/2612.31362'
+  - label: Reading List
+    kind: code
+    url: 'https://github.com/spatial-agi/awesome-spatial-intelligence'
+  - label: Project
+    kind: website
+    url: 'https://spatial-agi.github.io/'
