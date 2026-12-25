@@ -1,0 +1,46 @@
+<div class="research-plot" aria-labelledby="research-plot" role="group">
+  <div class="research-plot__filters" role="group" aria-label="Filter by research area" hidden>
+    <button type="button" aria-pressed="true">All areas</button>
+    {% for area in site.data.research_plot %}
+      <button type="button" data-area="{{ area.id }}" data-tick="{{ area.tick | escape }}" aria-pressed="false">
+        <span class="research-plot__mark"></span>{{ area.name | escape }}
+      </button>
+    {% endfor %}
+  </div>
+  <div class="research-plot__view" hidden>
+    <div class="research-plot__stage" role="group" aria-label="Publications by year, research area and robot capability" aria-describedby="plot-help" tabindex="0">
+      <svg width="100%" height="100%" aria-hidden="true"></svg>
+    </div>
+    <div class="research-plot__tools">
+      <span id="plot-help">Drag or use arrow keys to rotate. Select a paper to see details.</span>
+      <button type="button" data-spin><i class="fa-solid fa-play" aria-hidden="true"></i><span>Rotate</span></button>
+      <button type="button" data-reset><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Reset view</button>
+    </div>
+  </div>
+  <div class="research-plot__papers" aria-live="polite" aria-atomic="true">
+    {% for area in site.data.research_plot %}
+      {% for work in area.works %}
+        {% assign paper = site.data.publications[work.id] %}
+        {% assign article = paper.links | where: "kind", "paper" | first %}
+        {% assign project = paper.links | where: "kind", "website" | first %}
+        {% unless project %}{% assign project = paper.links | where: "kind", "blog" | first %}{% endunless %}
+        <div class="research-plot__paper" data-area="{{ area.id }}" data-label="{{ work.label | escape }}" data-capability="{{ work.capability }}" data-date="{{ paper.date | date: '%Y-%m-%d' }}"{% if work.featured %} data-featured{% endif %}>
+          <div class="research-plot__meta">
+            <span class="research-plot__mark"></span>{{ area.name | escape }} · {{ work.capability }} · {{ paper.date | date: "%Y" }}
+          </div>
+          <strong>{{ paper.title | escape }}</strong>
+          <div class="research-plot__links">
+            <a href="{{ article.url | escape }}" target="_blank" rel="noopener noreferrer">Paper <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+            {% if project %}<a href="{{ project.url | escape }}" target="_blank" rel="noopener noreferrer">{% if project.kind == "blog" %}Blog{% else %}Project{% endif %} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>{% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+  <div class="research-plot__pager" hidden>
+    <button type="button" aria-label="Previous paper"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+    <span></span>
+    <button type="button" aria-label="Next paper"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+  </div>
+</div>
+<script defer src="{{ '/assets/js/research-plot.js' | relative_url }}"></script>

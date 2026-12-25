@@ -200,3 +200,6 @@ Previously, I obtained my B.Eng. in Electrical and Electronic Engineering with *
 - Oral at RSS 2024 (with [THE COLOSSEUM](https://robot-colosseum.github.io/) and [Octopi](https://octopi-tactile-lvlm.github.io/))
 - Oral at [IJCAI 2022](https://ijcai-22.org/) (with [Intuitive Physics Survey](https://arxiv.org/pdf/2202.06481.pdf))
 - Featured in [MIT Technology Review](https://www.technologyreview.com/), GeekWire, VentureBeat, Business Wire
+
+## 📊 Research in a Plot {#research-plot}
+{% include home/research-plot.html %}

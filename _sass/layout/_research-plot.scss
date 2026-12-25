@@ -1,0 +1,225 @@
+#research-plot {
+  scroll-margin-top: 5rem;
+}
+
+.research-plot {
+  --evaluation: #1768bf;
+  --models: #7751ce;
+  --data: #bc5514;
+  --multimodal: #008374;
+  --plot-bg: #fff;
+  --grid: #daddee;
+  --axis: #80839d;
+  text-align: left;
+  margin: 1rem 0;
+
+  [data-area="evaluation"] { --ink: var(--evaluation); }
+  [data-area="models"] { --ink: var(--models); }
+  [data-area="data"] { --ink: var(--data); }
+  [data-area="multimodal"] { --ink: var(--multimodal); }
+
+  [hidden] { display: none; }
+
+  button {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 0.35rem 0.55rem;
+    border-radius: 0.45rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    line-height: 1.35;
+  }
+
+  button:hover { background: var(--global-surface-color); }
+  :focus-visible { outline: 2px solid var(--global-accent-color); outline-offset: 2px; }
+  span { transition: none; }
+
+  &__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-bottom: 0.7rem;
+
+    button { --ink: var(--global-accent-color-strong); }
+    [aria-pressed="true"] {
+      background: var(--plot-bg);
+      border-color: currentColor;
+      color: var(--ink);
+    }
+  }
+
+  &__mark {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+
+  [data-area="models"] &__mark { border-radius: 2px; transform: rotate(45deg); }
+  [data-area="data"] &__mark { border-radius: 2px; }
+  [data-area="multimodal"] &__mark {
+    clip-path: polygon(50% 0, 100% 95%, 0 95%);
+    border-radius: 0;
+    transform: scale(1.25);
+  }
+
+  &__view {
+    background: var(--plot-bg);
+    border: 1px solid var(--global-border-color);
+    border-radius: 0.9rem;
+  }
+
+  &__stage {
+    position: relative;
+    height: clamp(430px, 46vw, 475px);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    border-radius: inherit;
+    overflow: hidden;
+    isolation: isolate;
+
+    &:active { cursor: grabbing; }
+    svg { display: block; pointer-events: none; }
+    text {
+      fill: var(--global-text-color-light);
+      font-size: 12px;
+      paint-order: stroke;
+      stroke: var(--plot-bg);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+    }
+  }
+
+  button.research-plot__point {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 28px;
+    height: 28px;
+    margin: -14px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.1;
+    }
+
+    &:hover, &:focus-visible, &[aria-pressed="true"] {
+      z-index: 1;
+      &::before { opacity: 0.2; }
+    }
+
+    &[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px currentColor; }
+  }
+
+  &__label {
+    position: absolute;
+    white-space: nowrap;
+    padding: 1px 3px;
+    border-radius: 4px;
+    background: var(--plot-bg);
+    line-height: 17px;
+  }
+
+  &__tools {
+    display: flex;
+    align-items: center;
+    color: var(--global-text-color-light);
+    font-size: 0.76rem;
+    padding: 0.35rem 0.7rem 0.6rem 1rem;
+    flex-wrap: wrap;
+
+    #plot-help { flex: 1 1 15rem; }
+    button { font-size: inherit; color: var(--global-text-color); }
+    i { font-size: 0.85em; }
+  }
+
+  &__paper {
+    padding: 0.95rem 0;
+    line-height: 1.4;
+    strong { display: block; margin: 0.35rem 0; }
+  }
+
+  &__meta, &__links {
+    font-size: 0.82rem;
+    color: var(--global-text-color-light);
+  }
+
+  &__meta .research-plot__mark { margin-right: 0.5rem; }
+  &__links a { display: inline-block; margin-right: 1rem; }
+  &__links i { font-size: 0.72em; }
+
+  &__pager {
+    align-self: start;
+    margin-top: 0.55rem;
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    color: var(--global-text-color-light);
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+
+    button { height: 34px; width: 34px; border-color: var(--global-border-color); }
+  }
+}
+
+.research-plot.is-ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  .research-plot__filters, .research-plot__view { grid-column: 1 / -1; }
+  .research-plot__papers { padding-right: 1rem; min-height: 8rem; }
+}
+
+html[data-theme="dark"] .research-plot {
+  --evaluation: #7ebcff;
+  --models: #bea2ff;
+  --data: #ffad70;
+  --multimodal: #52d8bf;
+  --plot-bg: #141824;
+  --grid: #343b51;
+  --axis: #858eaa;
+}
+
+@media (max-width: 650px) {
+  .research-plot {
+    &__filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      button { font-size: 0.74rem; text-align: left; justify-content: flex-start; }
+      button:first-child { grid-column: 1 / -1; justify-self: start; }
+    }
+    &__tools { padding-left: 0.7rem; justify-content: center; }
+    #plot-help { flex-basis: 100%; text-align: center; }
+    &__stage text, button.research-plot__point { font-size: 11px; }
+    button.research-plot__point::before { inset: 3px; }
+    button.research-plot__point[aria-pressed="true"] { box-shadow: none; }
+    button.research-plot__point[aria-pressed="true"]::before {
+      opacity: 1;
+      background: transparent;
+      border: 1.5px solid currentColor;
+    }
+    &.is-ready &__papers { grid-column: 1 / -1; padding-right: 0; }
+    &.is-ready &__pager { grid-column: 1 / -1; justify-self: center; margin-top: 0; }
+  }
+}

@@ -1,0 +1,33 @@
+# Dates, full titles and links come from _data/publications.
+- id: evaluation
+  name: Evaluation
+  tick: Evaluation
+  works:
+    - { id: 20231001_newton, label: NEWTON, capability: Reason }
+    - { id: 20240701_colosseum, label: The Colosseum, capability: Act }
+    - { id: 20250501_pointarena, label: PointArena, capability: Perceive }
+    - { id: 20261102_robocolosseum, label: RoboColosseum, capability: Act }
+- id: models
+  name: Robotics Foundation Models
+  tick: Models
+  works:
+    - { id: 20250130_sam2act, label: SAM2Act, capability: Act }
+    - { id: 20260101_molmoact, label: MolmoAct, capability: Reason }
+    - { id: 20260501_molmoact2, label: MolmoAct2, capability: Act, featured: true }
+    - { id: 20261118_bicat, label: BiCAT, capability: Act }
+- id: data
+  name: Data Efficiency & Generalization
+  tick: Data
+  works:
+    - { id: 20230701_ar2d2, label: AR2-D2, capability: Act }
+    - { id: 20240101_selective_visual, label: Selective Visual, capability: Perceive }
+    - { id: 20240901_manipulate_anything, label: Manipulate-Anything, capability: Act }
+    - { id: 20260912_lit, label: LIT, capability: Act }
+- id: multimodal
+  name: Multimodal Learning
+  tick: Multimodal
+  works:
+    - { id: 20240701_octopi, label: Octopi, capability: Perceive }
+    - { id: 20241201_aha, label: AHA, capability: Reason }
+    - { id: 20261107_robomocap, label: RoboMoCap, capability: Perceive }
+    - { id: 20261122_force2act, label: Force2Act, capability: Act }
