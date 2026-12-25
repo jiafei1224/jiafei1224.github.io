@@ -1,273 +1,340 @@
-(() => {
-  const root = document.querySelector(".research-plot");
-  if (!root) return;
+import { camera, createRenderer } from "./research-volumes.js";
 
-  const find = (selector) => root.querySelector(selector);
-  const view = find(".research-plot__view");
-  const stage = find(".research-plot__stage");
-  const grid = stage.querySelector("svg");
-  const filters = find(".research-plot__filters");
-  const pager = find(".research-plot__pager");
-  const spin = find("[data-spin]");
-  const areas = Array.from(filters.querySelectorAll("[data-area]"), b => b.dataset);
-  const capabilities = ["Act", "Reason", "Perceive"];
-  const works = Array.from(root.querySelectorAll(".research-plot__paper"), paper => {
-    const { area, capability, date, label } = paper.dataset;
-    const point = document.createElement("button");
-    point.type = "button";
-    point.className = "research-plot__point";
-    point.dataset.area = area;
-    point.title = paper.querySelector("strong").textContent;
-    point.setAttribute("aria-label", label + ", " + paper.firstElementChild.textContent.trim());
-    const mark = document.createElement("span");
-    mark.className = "research-plot__mark";
-    const name = document.createElement("span");
-    name.className = "research-plot__label";
-    name.textContent = label;
-    point.append(mark, name);
-    stage.append(point);
-    const year = Number(date.slice(0, 4));
-    const start = Date.UTC(year, 0);
-    const time = year + (Date.parse(date) - start) / (Date.UTC(year + 1, 0) - start);
-    return { paper, area, point, name, time, capability };
+const root = document.querySelector(".research-plot");
+const find = selector => root.querySelector(selector);
+const stage = find(".research-plot__stage");
+const grid = stage.querySelector("svg");
+const pager = find(".research-plot__pager");
+const hint = find(".research-plot__hint");
+const spin = find("[data-spin]");
+const clear = find("[data-clear]");
+const render = createRenderer(stage.querySelector("canvas"));
+const canvas = stage.querySelector("canvas");
+const radius = Number(root.dataset.radius);
+const areas = Array.from(root.querySelectorAll(".research-plot__filters button"), button => ({
+  button,
+  id: button.dataset.area,
+  origin: button.dataset.center.split(",").map(Number),
+  active: false
+}));
+
+const works = Array.from(root.querySelectorAll(".research-plot__paper"), paper => {
+  const ids = paper.dataset.areas.split(",");
+  const members = ids.map(id => areas.find(area => area.id === id));
+  const offset = paper.dataset.offset.split(",").map(Number);
+  const position = [0, 1, 2].map(axis =>
+    members.reduce((v, area) => v + area.origin[axis], 0) / members.length + (offset[axis] || 0)
+  );
+  const point = document.createElement("button");
+  point.type = "button";
+  point.className = "research-plot__point";
+  point.setAttribute("aria-label", [paper.dataset.label, ...members.map(a => a.button.textContent.trim())].join(", "));
+  const dot = document.createElement("span");
+  dot.className = "research-plot__dot";
+  const slices = ids.map((id, i) => {
+    const size = 100 / ids.length;
+    return `var(--${id}) ${i * size}% ${(i + 1) * size}%`;
   });
+  dot.style.setProperty("--segments", "conic-gradient(" + slices.join(",") + ")");
+  const name = document.createElement("span");
+  name.className = "research-plot__label";
+  name.textContent = paper.dataset.label;
+  point.append(dot, name);
+  stage.append(point);
+  return { paper, point, name, members, position };
+});
 
-  const firstYear = Math.floor(Math.min(...works.map(w => w.time)));
-  const years = Math.floor(Math.max(...works.map(w => w.time))) - firstYear + 1;
-  // Leave room between the lowest research area and the floor of the plot.
-  const level = area => 1 - areas.findIndex(a => a.area === area) / (areas.length - 0.45);
-  const initial = { yaw: 0.58, pitch: 0.255 };
-  let { yaw, pitch } = initial;
-  let visible = works;
-  let selected = works.find(w => w.paper.hasAttribute("data-featured")) || works[0];
-  let drag = null;
-  let moved = false;
-  let animation = null;
-  let width, height;
+const initial = { yaw: 0.32, pitch: 0.24, zoom: 1 };
+let { yaw, pitch, zoom } = initial;
+let visible = works;
+let selected = works[0];
+let animation = null;
+let width, height, ratio, background, scale;
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 
-  // Project the same three coordinates for the grid, papers and axis ticks.
-  // Draw the ticks on the edges nearest the viewer as the camera turns.
-  function draw() {
-    const small = width < 550;
-    const cos = Math.cos(yaw), sin = Math.sin(yaw);
-    const xNear = sin >= 0 ? 1 : 0;
-    const zNear = cos >= 0 ? 0 : 1;
-    const xLeft = cos >= 0 ? 0 : 1;
-    const zLeft = sin >= 0 ? 0 : 1;
-    const left = small ? 48 : 95;
-    const right = small ? 44 : 58;
-    const span = (width - left - right) / (Math.abs(cos) + 0.6 * Math.abs(sin));
-    const rise = Math.sin(pitch) * (height - 90);
-    const depth = Math.abs(sin) + 0.6 * Math.abs(cos);
-    const vertical = height - 90 - rise * depth;
-    const project = (x, y, z) => [
-      left + span * ((x - xLeft) * cos + 0.6 * (z - zLeft) * sin),
-      height - 59 + rise * ((x - xNear) * sin - 0.6 * (z - zNear) * cos) - vertical * y
-    ];
-
-    const occupied = [];
-    const lines = [];
-    const path = (points, stroke, extra = "") => {
-      lines.push(`<path d="M${points.join(" L")}" stroke="${stroke}" ${extra}/>`);
-    };
-    const tick = ([x, y], label, anchor = "middle", color = "var(--global-text-color-light)", title = false) => {
-      const size = label.length * (small ? 6 : 7);
-      const start = x - (anchor === "end" ? size : size / 2);
-      occupied.push([start, y - 10, start + size, y + 10]);
-      lines.push(`<text x="${x}" y="${y}" dominant-baseline="central" text-anchor="${anchor}" font-weight="${title ? 600 : 400}" style="fill:${color}">${label}</text>`);
-    };
-    const floor = (x, z) => project(x, 0, z);
-    const axis = "var(--axis)";
-    const faint = "var(--grid)";
-    const base = floor(xNear, zNear);
-    path([base, floor(1-xNear,zNear), floor(1-xNear,1-zNear), floor(xNear,1-zNear), base],
-      faint, 'fill="var(--global-surface-color)" fill-opacity=".45"');
-
-    for (let i = 0; i <= years; i++) {
-      const x = i / years;
-      path([floor(x,zNear), floor(x,1-zNear), project(x,1,1-zNear)], faint);
-      if (i < years) {
-        const [tx, ty] = floor((i + 0.5) / years, zNear);
-        const offset = Math.abs(cos) < 0.55 ? 24 : 6;
-        tick([tx + (xNear === xLeft ? offset : -offset), ty + 18], String(firstYear + i));
-      }
-    }
-    capabilities.forEach((capability, index) => {
-      const z = index / (capabilities.length - 1);
-      const [tx, ty] = floor(xNear,z);
-      path([floor(xNear,z), floor(1-xNear,z), project(1-xNear,1,z)], faint);
-      const offset = Math.abs(sin) < 0.35 ? 22 : 15;
-      const cx = tx + (xNear === xLeft ? -offset : offset);
-      tick([Math.min(width-28, Math.max(28, cx)), ty + 16], capability);
-    });
-    path([floor(1-xNear,zNear), base, floor(xNear,1-zNear)], axis);
-    path([floor(xLeft,zLeft), project(xLeft,1,zLeft)], axis);
-    const titleColor = "var(--global-text-color)";
-    const axisTitle = ([x], title) => {
-      tick([x, height - 18], title, "middle", titleColor, true);
-    };
-    if (Math.abs(cos) > 0.35) axisTitle(floor(0.5, zNear), "Year");
-    if (Math.abs(sin) > 0.35) axisTitle(floor(xNear, 0.5), "Capability");
-    tick([left - 8, project(xLeft, 1, zLeft)[1] - 24], "Area", "end", titleColor, true);
-    areas.forEach(({ area, tick: label }) => {
-      const y = level(area);
-      const ink = `var(--${area})`;
-      const [tx, ty] = project(xLeft,y,zLeft);
-      path([project(1-xNear,y,zNear), project(1-xNear,y,1-zNear), project(xNear,y,1-zNear)],
-        ink, 'stroke-opacity=".42"');
-      path([project(1-xNear,y,zNear), project(xNear,y,zNear), project(xNear,y,1-zNear)],
-        ink, 'stroke-opacity=".22" stroke-dasharray="3 4"');
-      tick([tx - 8, ty], small && label.length > 6 ? label.slice(0, 4) + "." : label, "end", ink);
-    });
-
-    visible.forEach(w => {
-      const x = (w.time - firstYear) / years;
-      const y = level(w.area);
-      const z = capabilities.indexOf(w.capability) / (capabilities.length - 1);
-      const pos = project(x,y,z);
-      if (w === selected) {
-        const ink = `var(--${w.area})`;
-        const drop = floor(x,z);
-        path([pos, drop, floor(x,zNear)], ink, 'stroke-dasharray="4 3"');
-        path([drop, floor(xNear,z)], ink, 'stroke-dasharray="4 3"');
-        lines.push(`<circle cx="${drop[0]}" cy="${drop[1]}" r="3" fill="${ink}"/>`);
-      }
-      const [px, py] = pos;
-      w.point.style.transform = `translate(${px}px, ${py}px)`;
-      w.position = pos;
-      occupied.push([px - 10, py - 10, px + 10, py + 10]);
-    });
-    // Keep names upright. Try positions around a point before using a leader
-    // line for a crowded label. Place the selected work first.
-    [selected, ...visible.filter(w => w !== selected)].forEach(w => {
-      const [x, y] = w.position;
-      const half = w.labelWidth / 2;
-      const options = [[0,-22], [0,22], [half+13,0], [-half-13,0],
-        [half+5,-20], [-half-5,-20], [half+5,20], [-half-5,20]];
-      for (const dy of [-36, 36, -54, 54]) {
-        for (const dx of [0, -half, half, -half-16, half+16]) options.push([dx,dy]);
-      }
-      const offset = options.find(([dx, dy]) => {
-        const l = x+dx-half, t = y+dy-10, r = l+2*half, b = t+20;
-        if (l < 2 || r > width-2 || t < 2 || b > height-2) return false;
-        if (occupied.some(box => l < box[2] && r > box[0] && t < box[3] && b > box[1])) return false;
-        occupied.push([l,t,r,b]);
-        return true;
-      });
-      w.name.style.visibility = offset ? "visible" : "hidden";
-      if (!offset) return;
-      const [dx, dy] = offset;
-      w.name.style.transform = `translate(${dx}px, ${dy}px)`;
-      if (Math.abs(dy) > 25) {
-        path([[x, y], [x + dx, y + dy]], `var(--${w.area})`, 'stroke-opacity=".6"');
-      }
-    });
-    grid.innerHTML = '<g fill="none">' + lines.join("") + "</g>";
-  }
-
-  function select(work) {
-    selected = work;
-    works.forEach(w => {
-      w.paper.hidden = w !== work;
-      w.point.hidden = !visible.includes(w);
-      w.point.setAttribute("aria-pressed", String(w === work));
-    });
-    pager.querySelector("span").textContent = `${visible.indexOf(work) + 1} / ${visible.length}`;
-    resize();
-  }
-
-  function resize() {
-    width = stage.clientWidth;
-    height = stage.clientHeight;
-    visible.forEach(w => { w.labelWidth = w.name.offsetWidth; });
-    draw();
-  }
-
-  function stop() {
-    cancelAnimationFrame(animation);
-    animation = null;
-    spin.querySelector("span").textContent = "Rotate";
-    spin.querySelector("i").className = "fa-solid fa-play";
-  }
-
-  spin.addEventListener("click", () => {
-    if (animation !== null) return stop();
-    spin.querySelector("span").textContent = "Pause";
-    spin.querySelector("i").className = "fa-solid fa-pause";
-    let last = performance.now();
-    const frame = now => {
-      yaw += Math.min(now - last, 50) * 0.00023;
-      last = now;
-      draw();
-      animation = requestAnimationFrame(frame);
-    };
-    animation = requestAnimationFrame(frame);
-  });
-  new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) stop();
-  }).observe(stage);
-  find("[data-reset]").addEventListener("click", () => {
-    stop();
-    ({ yaw, pitch } = initial);
-    draw();
-  });
-
-  filters.querySelectorAll("button").forEach(button => {
-    button.addEventListener("click", () => {
-      stop();
-      const { area } = button.dataset;
-      visible = works.filter(w => !area || w.area === area);
-      filters.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-      select(visible.includes(selected) ? selected : visible[0]);
-    });
-  });
-  pager.querySelectorAll("button").forEach((button, index) => {
-    button.addEventListener("click", () => {
-      stop();
-      const next = visible.indexOf(selected) + (index ? 1 : -1);
-      select(visible[(next + visible.length) % visible.length]);
-    });
-  });
-
-  function rotate(dx, dy) {
-    yaw += dx;
-    pitch = Math.max(0.18, Math.min(0.64, pitch + dy));
-    draw();
-  }
-  stage.addEventListener("keydown", e => {
-    const step = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    stop();
-    rotate(...step);
-  });
-  stage.addEventListener("pointerdown", e => {
-    if (!e.isPrimary || e.button !== 0) return;
-    stop();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    moved = false;
-    (e.target.closest("button") || stage).setPointerCapture(e.pointerId);
-  });
-  stage.addEventListener("pointermove", e => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!moved && Math.hypot(dx, dy) < 4) return;
-    moved = true;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    rotate(dx * 5 / width, -dy * 0.005);
-  });
-  stage.addEventListener("lostpointercapture", () => {
-    drag = null;
-  });
-  works.forEach(w => w.point.addEventListener("click", e => {
-    if (!e.detail || !moved) {
-      stop();
-      select(w);
-    }
+// The columns of the same rotation matrix drive the volume shader, points
+// and small XYZ compass. Perspective changes both position and apparent size.
+function draw() {
+  const ca = Math.cos(yaw), sa = Math.sin(yaw);
+  const cb = Math.cos(pitch), sb = Math.sin(pitch);
+  const rotation = [ca, sa*sb, -sa*cb, 0, cb, sb, sa, -ca*sb, ca*cb];
+  const rotate = ([x,y,z]) => [0,1,2].map(i =>
+    x * rotation[i] + y * rotation[3+i] + z * rotation[6+i]
+  );
+  areas.forEach(a => { a.center = rotate(a.origin); });
+  // The outermost tangent to each ball bounds it on the image plane.
+  // Fit both dimensions before applying the visitor's zoom.
+  const extent = axis => Math.max(...areas.map(({ center }) => {
+    const c = Math.abs(center[axis]);
+    const d = camera - center[2];
+    const q = d*d - radius*radius;
+    return camera * (c*d + radius*Math.sqrt(q + c*c)) / q;
   }));
+  scale = zoom * Math.min((width/2 - 14) / extent(0), (height/2 - 16) / extent(1));
+  const project = ([x,y,z]) => {
+    const depth = camera / (camera - z);
+    return [width/2 + scale*x*depth, height/2 - scale*y*depth, depth];
+  };
+  render({ areas, rotation, scale, radius, ratio, project, background });
 
-  [filters, view, pager].forEach(el => { el.hidden = false; });
-  root.classList.add("is-ready");
-  select(selected);
-  new ResizeObserver(resize).observe(stage);
-})();
+  const lines = [];
+  const occupied = [[0, height-70, 74, height]];
+  for (let i = 0; i < 3; i++) {
+    const [x,y,z] = rotation.slice(3*i, 3*i+3);
+    const endX = 35 + 20*x, endY = height - 35 - 20*y;
+    lines.push(`<g opacity="${0.72 + 0.26*z}" fill="currentColor">
+      <path d="M35 ${height-35} L${endX} ${endY}" stroke="currentColor"/>
+      <circle cx="${endX}" cy="${endY}" r="1.9"/>
+      <text x="${endX+9*x}" y="${endY-9*y}" text-anchor="middle" dominant-baseline="central">${"XYZ"[i]}</text></g>`);
+  }
+
+  for (const work of visible) {
+    const [x,y,depth] = project(rotate(work.position));
+    work.screen = [x,y];
+    const { style } = work.point;
+    style.transform = `translate(${x}px,${y}px)`;
+    style.setProperty("--size", (width < 520 ? 13 : 16) * depth + "px");
+    style.zIndex = Math.round(depth * 100);
+    occupied.push([x-11,y-11,x+11,y+11]);
+  }
+  // A crowded projection may hide some names. Keep the selected name first,
+  // then place the longest labels before the shorter, more flexible ones.
+  const others = visible.filter(w => w !== selected).sort((a,b) => b.labelWidth - a.labelWidth);
+  for (const work of selected ? [selected, ...others] : others) {
+    const [x,y] = work.screen;
+    const half = work.labelWidth / 2;
+    const side = x < width / 2 ? -1 : 1;
+    const options = [[0,-23], [0,23], [side*(half+14),0], [-side*(half+14),0]];
+    for (const dy of [-21,21,-39,39,-59,59,-80,80,-101,101]) {
+      for (const dx of [side*half, -side*half, 0, side*(half+25), -side*(half+25)]) {
+        options.push([dx,dy]);
+      }
+    }
+    const offset = options.map(([dx,dy]) => [clamp(dx, half+3-x, width-3-half-x),dy]).find(([dx,dy]) => {
+      const l = x+dx-half, t = y+dy-10, r = l+2*half, b = t+20;
+      if (l < 2 || r > width-2 || t < 2 || b > height-2) return false;
+      if (occupied.some(box => l < box[2] && r > box[0] && t < box[3] && b > box[1])) return false;
+      occupied.push([l,t,r,b]);
+      return true;
+    });
+    work.name.style.visibility = offset ? "visible" : "hidden";
+    if (!offset) continue;
+    const [dx, dy] = offset;
+    work.name.style.transform = `translate(${dx}px,${dy}px)`;
+    if (Math.abs(dy) > 26 || Math.abs(dx) > half + 15 || (dx && dy)) {
+      const tx = x + dx - Math.sign(dx)*half*0.65;
+      lines.push(`<path d="M${x} ${y} L${tx} ${y+dy-Math.sign(dy)*10}" stroke="currentColor" opacity=".5"/>`);
+    }
+  }
+  grid.innerHTML = lines.join("");
+}
+
+// Find the deepest common interval along the cursor ray. Two silhouettes
+// can overlap on screen even if the corresponding solids do not meet there.
+function pick(x, y) {
+  const ray = [x - width/2, height/2 - y, -camera * scale];
+  const length = Math.hypot(...ray);
+  const hits = [];
+  for (const area of areas) {
+    const [cx, cy, cz] = area.center;
+    const dz = cz - camera;
+    const t = (cx*ray[0] + cy*ray[1] + dz*ray[2]) / length;
+    const h2 = radius*radius - (cx*cx + cy*cy + dz*dz - t*t);
+    if (h2 > 0) hits.push({ area, start: t - Math.sqrt(h2), end: t + Math.sqrt(h2) });
+  }
+  let best = [];
+  for (const { start } of hits.sort((a,b) => a.start - b.start)) {
+    const group = hits.filter(h => h.start <= start && h.end >= start);
+    if (group.length > best.length) best = group;
+  }
+  return areas.filter(area => best.some(h => h.area === area));
+}
+
+const matching = group => works.filter(w => group.every(a => w.members.includes(a)));
+function unhover() {
+  hint.hidden = true;
+  stage.classList.remove("is-pickable");
+  areas.forEach(a => a.button.classList.remove("is-preview"));
+}
+
+function hover(e) {
+  if (animation !== null || e.pointerType !== "mouse") return;
+  const rect = stage.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const point = e.target.closest("button");
+  const work = point && works.find(w => w.point === point);
+  const group = work ? work.members : pick(x, y);
+  if (!group.length) return unhover();
+  stage.classList.add("is-pickable");
+  areas.forEach(a => a.button.classList.toggle("is-preview", group.includes(a)));
+  const count = matching(group).length;
+  const label = group.map(a => a.button.textContent.trim()).join(" ∩ ");
+  hint.textContent = work ? label : label + " · " + count + (count === 1 ? " paper" : " papers");
+  hint.hidden = false;
+  hint.style.left = clamp(x - hint.offsetWidth/2, 5, width - hint.offsetWidth - 5) + "px";
+  hint.style.top = (y < 100 ? y + 34 : y - hint.offsetHeight - 34) + "px";
+}
+
+function resize() {
+  width = stage.clientWidth;
+  height = stage.clientHeight;
+  ratio = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round(height * ratio);
+  visible.forEach(w => { w.labelWidth = w.name.offsetWidth; });
+  draw();
+}
+
+function colors() {
+  const styles = getComputedStyle(root);
+  const read = prop => styles.getPropertyValue(prop).trim().slice(1).match(/../g).map(v => parseInt(v,16)/255);
+  background = read("--plot-bg");
+  areas.forEach(a => { a.color = read("--" + a.id); });
+}
+
+function select(work) {
+  unhover();
+  selected = work;
+  works.forEach(w => {
+    w.paper.hidden = w !== work;
+    w.point.setAttribute("aria-pressed", String(w === work));
+  });
+  pager.querySelector("span").textContent = `${visible.indexOf(work) + 1} / ${visible.length}`;
+  draw();
+}
+
+function filter() {
+  stop();
+  const active = areas.filter(a => a.active);
+  visible = matching(active);
+  for (const a of areas) a.button.setAttribute("aria-pressed", String(a.active));
+  clear.disabled = !active.length;
+  for (const w of works) w.point.hidden = !visible.includes(w);
+  const count = visible.length;
+  const title = active.length > 1 ? "shared paper" : "paper";
+  find('[role="status"]').textContent = count
+    ? count + " " + title + (count === 1 ? "" : "s")
+    : "No shared papers. Remove an area to broaden the selection.";
+  pager.hidden = count < 2;
+  visible.forEach(w => { w.labelWidth = w.name.offsetWidth; });
+  // Prefer an exact match so a pair of topics opens on a two-area example.
+  const exact = visible.find(w => w.members.length === active.length);
+  select(exact || (visible.includes(selected) ? selected : visible[0]));
+}
+
+areas.forEach(area => area.button.addEventListener("click", () => {
+  area.active = !area.active;
+  filter();
+}));
+clear.addEventListener("click", () => {
+  areas.forEach(a => { a.active = false; });
+  filter();
+});
+pager.querySelectorAll("button").forEach((button, index) => {
+  button.addEventListener("click", () => {
+    stop();
+    const next = visible.indexOf(selected) + (index ? 1 : -1);
+    select(visible[(next + visible.length) % visible.length]);
+  });
+});
+
+function stop() {
+  if (animation === null) return;
+  cancelAnimationFrame(animation);
+  animation = null;
+  spin.querySelector("span").textContent = "Rotate";
+  spin.querySelector("i").className = "fa-solid fa-play";
+}
+
+spin.addEventListener("click", () => {
+  if (animation !== null) return stop();
+  spin.querySelector("span").textContent = "Pause";
+  spin.querySelector("i").className = "fa-solid fa-pause";
+  let last = performance.now();
+  const frame = now => {
+    yaw += Math.min(now - last, 50) * 0.00023;
+    last = now;
+    draw();
+    animation = requestAnimationFrame(frame);
+  };
+  animation = requestAnimationFrame(frame);
+});
+
+function move(dx, dy, factor = 1) {
+  stop();
+  yaw += dx;
+  pitch = clamp(pitch + dy, -Math.PI / 2, Math.PI / 2);
+  zoom = clamp(zoom * factor, 0.72, 2.35);
+  draw();
+}
+
+find("[data-reset]").addEventListener("click", () => {
+  stop();
+  ({ yaw, pitch, zoom } = initial);
+  draw();
+});
+root.querySelectorAll("[data-zoom]").forEach(button => {
+  button.addEventListener("click", () => move(0, 0, button.dataset.zoom === "in" ? 1.2 : 1/1.2));
+});
+stage.addEventListener("keydown", e => {
+  const step = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.1],
+    ArrowDown: [0, -0.1], "+": [0,0,1.2], "-": [0,0,1/1.2] }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  move(...step);
+});
+
+const pointers = new Map();
+let moved = false;
+stage.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  unhover();
+  stop();
+  pointers.set(e.pointerId, e);
+  moved = pointers.size > 1;
+  (e.target.closest("button") || stage).setPointerCapture(e.pointerId);
+});
+stage.addEventListener("pointermove", e => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return hover(e);
+  const dx = e.clientX - prev.clientX, dy = e.clientY - prev.clientY;
+  if (!moved && Math.hypot(dx, dy) < 4) return;
+  moved = true;
+  pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const other = Array.from(pointers.values()).find(p => p !== e);
+    const distance = p => Math.max(1, Math.hypot(other.clientX - p.clientX, other.clientY - p.clientY));
+    move(0, 0, distance(e) / distance(prev));
+  } else {
+    move(dx * 5 / width, dy * 4 / height);
+  }
+});
+stage.addEventListener("pointerleave", unhover);
+stage.addEventListener("click", e => {
+  if (moved || e.target.closest("button")) return;
+  const rect = stage.getBoundingClientRect();
+  const group = pick(e.clientX - rect.left, e.clientY - rect.top);
+  if (!group.length) return;
+  const same = areas.every(a => group.includes(a) === a.active);
+  areas.forEach(a => { a.active = !same && group.includes(a); });
+  filter();
+});
+stage.addEventListener("lostpointercapture", e => pointers.delete(e.pointerId));
+works.forEach(w => w.point.addEventListener("click", e => {
+  if (!e.detail || !moved) {
+    stop();
+    select(w);
+  }
+}));
+
+for (const el of root.querySelectorAll(":scope > [hidden]")) el.hidden = false;
+colors();
+resize();
+filter();
+new ResizeObserver(resize).observe(stage);
+new MutationObserver(() => { colors(); draw(); }).observe(document.documentElement, {
+  attributes: true, attributeFilter: ["data-theme"]
+});
+new IntersectionObserver(([entry]) => {
+  if (!entry.isIntersecting) stop();
+}).observe(stage);

@@ -1,33 +1,88 @@
-# Dates, full titles and links come from _data/publications.
-- id: evaluation
-  name: Evaluation
-  tick: Evaluation
-  works:
-    - { id: 20231001_newton, label: NEWTON, capability: Reason }
-    - { id: 20240701_colosseum, label: The Colosseum, capability: Act }
-    - { id: 20250501_pointarena, label: PointArena, capability: Perceive }
-    - { id: 20261102_robocolosseum, label: RoboColosseum, capability: Act }
-- id: models
-  name: Robotics Foundation Models
-  tick: Models
-  works:
-    - { id: 20250130_sam2act, label: SAM2Act, capability: Act }
-    - { id: 20260101_molmoact, label: MolmoAct, capability: Reason }
-    - { id: 20260501_molmoact2, label: MolmoAct2, capability: Act, featured: true }
-    - { id: 20261118_bicat, label: BiCAT, capability: Act }
-- id: data
-  name: Data Efficiency & Generalization
-  tick: Data
-  works:
-    - { id: 20230701_ar2d2, label: AR2-D2, capability: Act }
-    - { id: 20240101_selective_visual, label: Selective Visual, capability: Perceive }
-    - { id: 20240901_manipulate_anything, label: Manipulate-Anything, capability: Act }
-    - { id: 20260912_lit, label: LIT, capability: Act }
-- id: multimodal
-  name: Multimodal Learning
-  tick: Multimodal
-  works:
-    - { id: 20240701_octopi, label: Octopi, capability: Perceive }
-    - { id: 20241201_aha, label: AHA, capability: Reason }
-    - { id: 20261107_robomocap, label: RoboMoCap, capability: Perceive }
-    - { id: 20261122_force2act, label: Force2Act, capability: Act }
+# Coordinates are for layout only. Each work sits in the intersection of its areas.
+# The four centers form a tetrahedron. A paper's offset is relative to their mean.
+radius: 1.42
+areas:
+  - { id: evaluation, name: Evaluation, center: [-0.93, 0.62, -0.62] }
+  - { id: models, name: Robotics Foundation Models, center: [0.93, -0.62, -0.62] }
+  - { id: data, name: Data Efficiency & Generalization, center: [0.93, 0.62, 0.62] }
+  - { id: multimodal, name: Multimodal Learning, center: [-0.93, -0.62, 0.62] }
+works:
+  - id: 20261102_robocolosseum
+    label: RoboColosseum
+    areas: [evaluation, models, data, multimodal]
+    note: Compares vision-language-action models across robots and tasks, with and without task-specific training.
+  - id: 20231001_newton
+    label: NEWTON
+    areas: [evaluation]
+    offset: [-0.49, 0.49, -0.15]
+    note: Tests how well language models reason about the physical properties of everyday objects.
+  - id: 20240701_colosseum
+    label: The Colosseum
+    areas: [evaluation, data]
+    offset: [-0.04, 0.6, 0.04]
+    note: Measures how well manipulation policies generalize when lighting, objects, and camera positions change.
+  - id: 20250501_pointarena
+    label: PointArena
+    areas: [evaluation, multimodal]
+    offset: [-0.61, 0.07, 0]
+    note: Tests whether a model can point to the right location in an image from a language instruction.
+  - id: 20241201_aha
+    label: AHA
+    areas: [evaluation, multimodal]
+    offset: [0.08, 0.08, -0.17]
+    note: Uses vision and language to detect manipulation failures and explain what went wrong.
+  - id: 20250130_sam2act
+    label: SAM2Act
+    areas: [models, data]
+    offset: [0.56, -0.07, 0.07]
+    note: Uses a visual foundation model to help a manipulation policy adapt to changes in its surroundings.
+  - id: 20260101_molmoact
+    label: MolmoAct
+    areas: [models, multimodal]
+    offset: [-0.01, -0.69, -0.04]
+    note: Connects language instructions and visual observations to robot actions through spatial reasoning.
+  - id: 20260501_molmoact2
+    label: MolmoAct2
+    areas: [models, multimodal, evaluation]
+    offset: [0.01, -0.10, -0.12]
+    note: Pairs a vision-language model with a robot action expert and evaluates the resulting policy across seven benchmarks.
+  - id: 20261118_bicat
+    label: BiCAT
+    areas: [models]
+    offset: [0.48, -0.95, -0.18]
+    note: Gives vision-language-action models a way to coordinate the movements of two robot arms.
+  - id: 20230701_ar2d2
+    label: AR2-D2
+    areas: [data]
+    offset: [0.46, 0.48, 0.1]
+    note: Collects manipulation demonstrations with a phone, without needing a robot during data collection.
+  - id: 20240101_selective_visual
+    label: Selective Visual
+    areas: [data]
+    offset: [-0.36, 0.74, 0.31]
+    note: Filters visual features to help embodied agents learn faster and transfer to new environments.
+  - id: 20240901_manipulate_anything
+    label: Manipulate-Anything
+    areas: [data, multimodal]
+    offset: [0.08, 0.04, 0.53]
+    note: Uses vision-language models to generate real-world robot demonstrations for new tasks.
+  - id: 20260912_lit
+    label: LIT
+    areas: [models, data]
+    offset: [0.01, 0.16, -0.17]
+    note: Trains robot foundation models to rely less on visual shortcuts when the scene changes.
+  - id: 20240701_octopi
+    label: Octopi
+    areas: [multimodal]
+    offset: [-0.47, -0.33, -0.14]
+    note: Connects tactile video with language to reason about properties such as hardness and texture.
+  - id: 20261107_robomocap
+    label: RoboMoCap
+    areas: [multimodal]
+    offset: [0.02, -0.64, 0.46]
+    note: Pairs first-person video with whole-body motion capture for humanoid robot learning.
+  - id: 20261122_force2act
+    label: Force2Act
+    areas: [evaluation, data, multimodal]
+    offset: [0, 0.16, 0.11]
+    note: Combines vision and force feedback and introduces a benchmark for testing how policies adapt to changing contact forces.

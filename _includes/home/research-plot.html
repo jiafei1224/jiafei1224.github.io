@@ -1,46 +1,58 @@
-<div class="research-plot" aria-labelledby="research-plot" role="group">
-  <div class="research-plot__filters" role="group" aria-label="Filter by research area" hidden>
-    <button type="button" aria-pressed="true">All areas</button>
-    {% for area in site.data.research_plot %}
-      <button type="button" data-area="{{ area.id }}" data-tick="{{ area.tick | escape }}" aria-pressed="false">
-        <span class="research-plot__mark"></span>{{ area.name | escape }}
+{% assign plot = site.data.research_plot %}
+<div class="research-plot" role="group" aria-labelledby="research-plot" data-radius="{{ plot.radius }}">
+  <div class="research-plot__intro" hidden>
+    <span>Select an overlap or combine research areas to find shared papers.</span>
+    <button type="button" data-clear>Show all</button>
+  </div>
+  <div class="research-plot__filters" role="group" aria-label="Show papers in all selected areas" hidden>
+    {% for area in plot.areas %}
+      <button type="button" data-area="{{ area.id }}" data-center="{{ area.center | join: ',' }}" aria-pressed="false">
+        <span class="research-plot__swatch"></span>{{ area.name | escape }}
       </button>
     {% endfor %}
   </div>
   <div class="research-plot__view" hidden>
-    <div class="research-plot__stage" role="group" aria-label="Publications by year, research area and robot capability" aria-describedby="plot-help" tabindex="0">
+    <div class="research-plot__stage" role="group" aria-label="Three-dimensional research overlaps" aria-describedby="plot-help" tabindex="0">
+      <canvas aria-hidden="true"></canvas>
       <svg width="100%" height="100%" aria-hidden="true"></svg>
+      <span class="research-plot__hint" aria-hidden="true" hidden></span>
     </div>
     <div class="research-plot__tools">
-      <span id="plot-help">Drag or use arrow keys to rotate. Select a paper to see details.</span>
+      <span id="plot-help">Drag or use arrow keys to rotate. Select a paper for details.</span>
+      <button type="button" data-zoom="out" aria-label="Zoom out"><i class="fa-solid fa-minus" aria-hidden="true"></i></button>
+      <button type="button" data-zoom="in" aria-label="Zoom in"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
       <button type="button" data-spin><i class="fa-solid fa-play" aria-hidden="true"></i><span>Rotate</span></button>
       <button type="button" data-reset><i class="fa-solid fa-rotate-left" aria-hidden="true"></i>Reset view</button>
     </div>
   </div>
+  <div class="research-plot__results" hidden>
+    <strong role="status"></strong>
+    <div class="research-plot__pager">
+      <button type="button" aria-label="Previous paper"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+      <span></span>
+      <button type="button" aria-label="Next paper"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    </div>
+  </div>
   <div class="research-plot__papers" aria-live="polite" aria-atomic="true">
-    {% for area in site.data.research_plot %}
-      {% for work in area.works %}
-        {% assign paper = site.data.publications[work.id] %}
-        {% assign article = paper.links | where: "kind", "paper" | first %}
-        {% assign project = paper.links | where: "kind", "website" | first %}
-        {% unless project %}{% assign project = paper.links | where: "kind", "blog" | first %}{% endunless %}
-        <div class="research-plot__paper" data-area="{{ area.id }}" data-label="{{ work.label | escape }}" data-capability="{{ work.capability }}" data-date="{{ paper.date | date: '%Y-%m-%d' }}"{% if work.featured %} data-featured{% endif %}>
-          <div class="research-plot__meta">
-            <span class="research-plot__mark"></span>{{ area.name | escape }} · {{ work.capability }} · {{ paper.date | date: "%Y" }}
-          </div>
-          <strong>{{ paper.title | escape }}</strong>
-          <div class="research-plot__links">
-            <a href="{{ article.url | escape }}" target="_blank" rel="noopener noreferrer">Paper <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-            {% if project %}<a href="{{ project.url | escape }}" target="_blank" rel="noopener noreferrer">{% if project.kind == "blog" %}Blog{% else %}Project{% endif %} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>{% endif %}
-          </div>
+    {% for work in plot.works %}
+      {% assign paper = site.data.publications[work.id] %}
+      {% assign article = paper.links | where: "kind", "paper" | first %}
+      {% assign project = paper.links | where: "kind", "website" | first %}
+      {% unless project %}{% assign project = paper.links | where: "kind", "blog" | first %}{% endunless %}
+      <div class="research-plot__paper" data-areas="{{ work.areas | join: ',' }}" data-label="{{ work.label | escape }}" data-offset="{{ work.offset | join: ',' }}">
+        <strong>{{ paper.title | escape }} ({{ paper.date | date: "%Y" }})</strong>
+        <div class="research-plot__note">{{ work.note | escape }}</div>
+        <div class="research-plot__tags">
+          {% for area in plot.areas %}
+            {% if work.areas contains area.id %}<span data-area="{{ area.id }}"><span class="research-plot__swatch"></span>{{ area.name | escape }}</span>{% endif %}
+          {% endfor %}
         </div>
-      {% endfor %}
+        <div class="research-plot__links">
+          <a href="{{ article.url | escape }}" target="_blank" rel="noopener noreferrer">Paper <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+          {% if project %}<a href="{{ project.url | escape }}" target="_blank" rel="noopener noreferrer">{% if project.kind == "blog" %}Blog{% else %}Project{% endif %} <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>{% endif %}
+        </div>
+      </div>
     {% endfor %}
   </div>
-  <div class="research-plot__pager" hidden>
-    <button type="button" aria-label="Previous paper"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
-    <span></span>
-    <button type="button" aria-label="Next paper"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
-  </div>
 </div>
-<script defer src="{{ '/assets/js/research-plot.js' | relative_url }}"></script>
+<script type="module" src="{{ '/assets/js/research-plot.js' | relative_url }}?v=overlap"></script>
